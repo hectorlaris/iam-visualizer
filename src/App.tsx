@@ -3,6 +3,7 @@ import { analyzePolicy } from "./lib/analyze";
 import { SAMPLES } from "./lib/samples";
 import { C, mono } from "./lib/theme";
 import { StatementCard } from "./components/StatementCard";
+import { Footer } from "./components/Footer";
 
 const DEFAULT_POLICY = SAMPLES["Overly broad admin"];
 
@@ -197,6 +198,8 @@ export default function App() {
           ))}
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 }
