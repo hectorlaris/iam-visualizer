@@ -24,8 +24,8 @@ export const SAMPLES: Record<string, unknown> = {
         Effect: "Allow",
         Action: ["s3:GetObject", "s3:ListBucket"],
         Resource: [
-          "arn:aws:s3:::pay10-reports",
-          "arn:aws:s3:::pay10-reports/*",
+          "arn:aws:s3:::test-reports",
+          "arn:aws:s3:::test-reports/*",
         ],
         Condition: {
           Bool: { "aws:SecureTransport": "true" },
