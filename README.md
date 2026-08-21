@@ -12,6 +12,14 @@ within the same interface.
 
 ---
 
+## Demo
+
+[![IAM Visualizer with AI Agent](docs/iam-visualizer-with-agent.jpg)](https://www.youtube.com/watch?v=LzsM4pcb9hg)
+
+▶️ [Watch the full demo on YouTube](https://www.youtube.com/watch?v=LzsM4pcb9hg)
+
+---
+
 ## Why
 
 IAM policies are easy to write and hard to read back. A policy that looks
