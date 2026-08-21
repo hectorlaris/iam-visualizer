@@ -1,36 +1,41 @@
 import React, { useMemo, useState } from "react";
-import { analyzePolicy } from "./lib/analyze";
 import { SAMPLES } from "./lib/samples";
 import { C, mono } from "./lib/theme";
 import { StatementCard } from "./components/StatementCard";
 import { Footer } from "./components/Footer";
-
-const DEFAULT_POLICY = SAMPLES["Overly broad admin"];
+import { ChatPanel } from "./components/chat/ChatPanel";
+import { PolicyProvider, usePolicyContext } from "./context/PolicyContext";
 
 export default function App() {
-  const [raw, setRaw] = useState(JSON.stringify(DEFAULT_POLICY, null, 2));
-  const [error, setError] = useState<string | null>(null);
+  return (
+    <PolicyProvider>
+      <AppContent />
+    </PolicyProvider>
+  );
+}
 
-  const parsed = useMemo(() => {
+function AppContent() {
+  const { rawJson, setRawJson, statements, isValid } = usePolicyContext();
+  const [isChatOpen, setIsChatOpen] = useState(false);
+
+  const error = useMemo(() => {
     try {
-      const obj = JSON.parse(raw);
-      setError(null);
-      return obj;
-    } catch (e) {
-      setError((e as Error).message);
+      JSON.parse(rawJson);
       return null;
+    } catch (e) {
+      return (e as Error).message;
     }
-  }, [raw]);
-
-  const statements = useMemo(() => (parsed ? analyzePolicy(parsed) : []), [
-    parsed,
-  ]);
+  }, [rawJson]);
 
   const summary = useMemo(() => {
     const counts = { danger: 0, warn: 0, safe: 0 };
     statements.forEach((s) => s.findings.forEach((f) => counts[f.level]++));
     return counts;
   }, [statements]);
+
+  const handleLoadPolicy = (policyJson: string) => {
+    setRawJson(policyJson);
+  };
 
   return (
     <div
@@ -43,7 +48,7 @@ export default function App() {
         padding: "28px 24px 60px",
       }}
     >
-      <div style={{ maxWidth: 1180, margin: "0 auto 28px" }}>
+      <div style={{ maxWidth: isChatOpen ? 1600 : 1180, margin: "0 auto 28px" }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
           <div
             style={{
@@ -66,21 +71,47 @@ export default function App() {
             iam-visualizer
           </h1>
           <span style={{ color: C.faint, fontFamily: mono, fontSize: 13 }}>
-            // paste a policy, see what it actually grants
+                        // paste a policy, see what it actually grants
           </span>
+          <div style={{ marginLeft: "auto" }}>
+            <button
+              onClick={() => setIsChatOpen((prev) => !prev)}
+              title={isChatOpen ? "Close chat" : "Open chat"}
+              style={{
+                background: isChatOpen ? C.panel2 : "transparent",
+                border: `1px solid ${isChatOpen ? C.borderLit : C.border}`,
+                borderRadius: 6,
+                color: isChatOpen ? C.text : C.muted,
+                fontFamily: mono,
+                fontSize: 13,
+                padding: "6px 12px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                transition: "border-color 0.15s, color 0.15s, background 0.15s",
+              }}
+            >
+              <ChatIcon />
+              <span>Agent</span>
+            </button>
+          </div>
         </div>
       </div>
 
       <div
         style={{
-          maxWidth: 1180,
+          maxWidth: isChatOpen ? 1600 : 1180,
           margin: "0 auto",
           display: "grid",
-          gridTemplateColumns: "minmax(0,420px) 1fr",
+          gridTemplateColumns: isChatOpen
+            ? "minmax(0,420px) 1fr 380px"
+            : "minmax(0,420px) 1fr",
           gap: 20,
           alignItems: "start",
         }}
       >
+        {/* Editor Panel */}
         <div
           style={{
             background: C.panel,
@@ -111,7 +142,7 @@ export default function App() {
             <select
               onChange={(e) => {
                 const sample = SAMPLES[e.target.value];
-                if (sample) setRaw(JSON.stringify(sample, null, 2));
+                if (sample) setRawJson(JSON.stringify(sample, null, 2));
               }}
               defaultValue=""
               style={{
@@ -136,8 +167,8 @@ export default function App() {
           </div>
 
           <textarea
-            value={raw}
-            onChange={(e) => setRaw(e.target.value)}
+            value={rawJson}
+            onChange={(e) => setRawJson(e.target.value)}
             spellCheck={false}
             style={{
               width: "100%",
@@ -177,6 +208,7 @@ export default function App() {
           )}
         </div>
 
+        {/* Analysis Panel */}
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {statements.length === 0 && !error && (
             <div
@@ -197,10 +229,41 @@ export default function App() {
             <StatementCard key={s.idx} s={s} />
           ))}
         </div>
+
+        {/* Chat Panel (3rd column) */}
+        {isChatOpen && (
+          <ChatPanel
+            isOpen={isChatOpen}
+            onToggle={() => setIsChatOpen(false)}
+            onLoadPolicy={handleLoadPolicy}
+          />
+        )}
       </div>
 
       <Footer />
     </div>
+  );
+}
+
+/** Simple chat bubble icon as inline SVG */
+function ChatIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      style={{ display: "block" }}
+    >
+      <path
+        d="M2 3C2 2.44772 2.44772 2 3 2H13C13.5523 2 14 2.44772 14 3V10C14 10.5523 13.5523 11 13 11H5L2 14V3Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
